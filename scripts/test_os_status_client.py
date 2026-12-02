@@ -35,6 +35,14 @@ class StatusProbeTests(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 self.exchange([data, b"\nasm-llm> "])
 
+    def test_response_size_limit(self):
+        tail = (b'\nLLM_STATUS {"version":1,"ready":true,"cores":1,'
+                b'"context_used":0,"context_capacity":64}\nasm-llm> ')
+        at_limit = b"x" * (65536 - len(tail)) + tail
+        self.assertTrue(self.exchange([at_limit])["ready"])
+        with self.assertRaisesRegex(ValueError, "exceeds 64 KiB"):
+            self.exchange([b"x" + at_limit])
+
     def test_disconnect(self):
         with self.assertRaises(ConnectionError):
             self.exchange([b"partial"])
